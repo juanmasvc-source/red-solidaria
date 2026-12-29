@@ -9,6 +9,11 @@
   <p class="meta">{{ CATEGORIAS[n.categoria] }} · {{ n.cantidad }} {{ n.unidad }} · {{ n.zona }} · Urgencia {{ URGENCIAS[n.urgencia] | lower }}</p>
   {% if n.descripcion %}<p>{{ n.descripcion }}</p>{% endif %}
   <p class="meta">{{ n.organizacion }} ({{ TIPOS_ORGANIZACION[n.tipo_organizacion] }}) · <a href="{{ enlace_whatsapp(n.organizacion ~ ' necesita: ' ~ n.titulo ~ ' (' ~ n.cantidad ~ ' ' ~ n.unidad ~ ') en ' ~ n.zona ~ '. ¿Puedes ayudar?', url_for('red.necesidades')) }}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></p>
+  {% if g.usuario and g.usuario.rol == 'admin' %}
+  <form method="post" action="{{ url_for('red.admin_necesidad_eliminar', necesidad_id=n.id) }}" onsubmit="return confirm('¿Eliminar esta publicación?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="peligro">Eliminar</button>
+  </form>
+  {% endif %}
 </article>
 {% else %}
 <p class="vacio">No hay necesidades abiertas con esos filtros.</p>

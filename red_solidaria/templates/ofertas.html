@@ -14,6 +14,11 @@
     <input type="hidden" name="csrf" value="{{ csrf }}"><button>Reservar para mi organización</button>
   </form>
   {% endif %}
+  {% if g.usuario and g.usuario.rol == 'admin' %}
+  <form method="post" action="{{ url_for('red.admin_oferta_eliminar', oferta_id=o.id) }}" onsubmit="return confirm('¿Eliminar esta publicación?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="peligro">Eliminar</button>
+  </form>
+  {% endif %}
 </article>
 {% else %}
 <p class="vacio">No hay donaciones disponibles con esos filtros.</p>
