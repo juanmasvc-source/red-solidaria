@@ -105,7 +105,7 @@ Variables de entorno:
 | Variable | Para qué |
 |---|---|
 | `RED_SOLIDARIA_BD` | Ruta del archivo SQLite. |
-| `RED_SOLIDARIA_CLAVE_SECRETA` | Clave que firma las sesiones. Si no la pones, se crea una y se guarda en la carpeta `instance/`. |
+| `RED_SOLIDARIA_CLAVE_SECRETA` | Clave que firma las sesiones. Si no la pones, se crea una y se guarda junto al archivo SQLite. |
 | `RED_SOLIDARIA_HTTPS` | `1` para que la cookie de sesión solo viaje por HTTPS (el `Dockerfile` ya lo pone). |
 
 Antes de abrirla al público: completa la política de privacidad con los datos de quien la
