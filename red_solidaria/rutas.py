@@ -1,6 +1,6 @@
 """Páginas de la aplicación."""
 
-from datetime import date
+from datetime import date, timedelta
 from functools import wraps
 
 from urllib.parse import quote
@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash
 
 from . import db
 from .emparejar import sugerir
+from .fechas import hoy_en_quito
 from .zonas import CATEGORIAS, TIPOS_ORGANIZACION, URGENCIAS, ZONAS
 
 bp = Blueprint("red", __name__)
@@ -74,7 +75,7 @@ def _caduca() -> str | None:
         fecha = date.fromisoformat(valor)
     except ValueError:
         raise ValueError("La fecha de caducidad no es válida.") from None
-    if fecha < date.today():
+    if fecha < hoy_en_quito():
         raise ValueError("La fecha de caducidad ya pasó.")
     return fecha.isoformat()
 
@@ -87,10 +88,12 @@ def enlace_whatsapp(texto: str, ruta: str) -> str:
 
 def _por_rescatar(con):
     """Alimentos que caducan hoy o mañana, con la necesidad abierta que mejor les sirve."""
+    hoy = hoy_en_quito()
     ofertas = [dict(f) for f in con.execute(
         "SELECT o.*, u.nombre AS donante FROM ofertas o JOIN usuarios u ON u.id = o.donante_id "
-        "WHERE o.estado = 'disponible' AND o.caduca IS NOT NULL AND o.caduca BETWEEN date('now') AND date('now', '+1 day') "
-        "ORDER BY o.caduca"
+        "WHERE o.estado = 'disponible' AND o.caduca IS NOT NULL AND o.caduca BETWEEN ? AND ? "
+        "ORDER BY o.caduca",
+        (hoy.isoformat(), (hoy + timedelta(days=1)).isoformat()),
     )]
     abiertas = [dict(f) for f in con.execute(
         "SELECT n.*, u.nombre AS organizacion FROM necesidades n JOIN usuarios u ON u.id = n.organizacion_id "
@@ -124,7 +127,8 @@ def inicio():
 
 @bp.get("/ofertas")
 def ofertas():
-    filtros, valores = ["o.estado = 'disponible'", "(o.caduca IS NULL OR o.caduca >= date('now'))"], []
+    filtros = ["o.estado = 'disponible'", "(o.caduca IS NULL OR o.caduca >= ?)"]
+    valores = [hoy_en_quito().isoformat()]
     if request.args.get("categoria") in CATEGORIAS:
         filtros.append("o.categoria = ?")
         valores.append(request.args["categoria"])
@@ -174,7 +178,8 @@ def api_ofertas():
     """Donaciones disponibles, para que otras apps, bots o mapas las muestren."""
     filas = db.conectar().execute(
         "SELECT o.*, u.nombre AS donante FROM ofertas o JOIN usuarios u ON u.id = o.donante_id "
-        "WHERE o.estado = 'disponible' AND (o.caduca IS NULL OR o.caduca >= date('now')) ORDER BY o.creada_en DESC"
+        "WHERE o.estado = 'disponible' AND (o.caduca IS NULL OR o.caduca >= ?) ORDER BY o.creada_en DESC",
+        (hoy_en_quito().isoformat(),),
     ).fetchall()
     return _json_publico(filas, CAMPOS_PUBLICOS_OFERTA, ("donante",))
 

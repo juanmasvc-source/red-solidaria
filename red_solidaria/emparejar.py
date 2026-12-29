@@ -7,6 +7,7 @@ base de datos. Así es fácil de probar y de mejorar.
 from dataclasses import dataclass
 from datetime import date
 
+from .fechas import hoy_en_quito
 from .zonas import distancia_km
 
 PESO_URGENCIA = {"alta": 1.0, "media": 0.6, "baja": 0.3}
@@ -24,7 +25,7 @@ class Sugerencia:
 
 def puntuar(oferta: dict, necesidad: dict, hoy: date | None = None) -> Sugerencia | None:
     """Devuelve una sugerencia si la oferta sirve para la necesidad, o None si no sirve."""
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_en_quito()
     if oferta["categoria"] != necesidad["categoria"]:
         return None
     if oferta.get("estado", "disponible") != "disponible" or necesidad.get("estado", "abierta") != "abierta":
