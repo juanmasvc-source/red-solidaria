@@ -473,6 +473,10 @@ def sugerencias():
     return render_template("sugerencias.html", sugerencias=lista, necesidades=mis)
 
 
+# Evita que una sola organización acapare las donaciones (y los correos de quienes donan).
+MAX_RESERVAS_ACTIVAS = 5
+
+
 @bp.post("/ofertas/<int:oferta_id>/reservar")
 @requiere("organizacion", verificada=True)
 def reservar(oferta_id):
@@ -482,17 +486,21 @@ def reservar(oferta_id):
         "SELECT 1 FROM necesidades WHERE id = ? AND organizacion_id = ?", (necesidad_id, g.usuario["id"])
     ).fetchone():
         abort(400)
-    # El UPDATE con "estado = 'disponible'" evita que dos organizaciones reserven lo mismo.
+    # El UPDATE con "estado = 'disponible'" evita que dos organizaciones reserven lo mismo. El límite va
+    # en la misma consulta para que no se pueda superar con varias peticiones a la vez.
+    activas = "SELECT COUNT(*) FROM ofertas WHERE reservada_por = ? AND estado = 'reservada'"
     cur = con.execute(
         "UPDATE ofertas SET estado = 'reservada', reservada_por = ?, necesidad_id = ? "
-        "WHERE id = ? AND estado = 'disponible' AND donante_id != ?",
-        (g.usuario["id"], necesidad_id, oferta_id, g.usuario["id"]),
+        f"WHERE id = ? AND estado = 'disponible' AND donante_id != ? AND ({activas}) < ?",
+        (g.usuario["id"], necesidad_id, oferta_id, g.usuario["id"], g.usuario["id"], MAX_RESERVAS_ACTIVAS),
     )
     con.commit()
-    if cur.rowcount == 0:
-        flash("Esa oferta ya no está disponible.")
-    else:
+    if cur.rowcount:
         flash("Reservada. En tu panel ves el correo del donante para coordinar la entrega.")
+    elif con.execute(activas, (g.usuario["id"],)).fetchone()[0] >= MAX_RESERVAS_ACTIVAS:
+        flash(f"Ya tienes {MAX_RESERVAS_ACTIVAS} reservas por recoger. Recoge o libera alguna antes de reservar otra.")
+    else:
+        flash("Esa oferta ya no está disponible.")
     return redirect(url_for("red.panel"))
 
 
