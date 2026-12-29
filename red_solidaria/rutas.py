@@ -284,6 +284,7 @@ def eliminar_cuenta():
     # Lo que esta cuenta tenía reservado vuelve a estar disponible para otras organizaciones.
     con.execute("UPDATE ofertas SET estado = 'disponible', reservada_por = NULL, necesidad_id = NULL "
                 "WHERE reservada_por = ? AND estado = 'reservada'", (uid,))
+    db.conservar_entregas(uid)
     con.execute("DELETE FROM usuarios WHERE id = ?", (uid,))
     con.commit()
     session.clear()
@@ -417,9 +418,9 @@ def oferta_entregada(oferta_id):
 def oferta_eliminar(oferta_id):
     _oferta_propia(oferta_id)
     con = db.conectar()
-    con.execute("DELETE FROM ofertas WHERE id = ?", (oferta_id,))
+    cur = con.execute("DELETE FROM ofertas WHERE id = ? AND estado != 'entregada'", (oferta_id,))
     con.commit()
-    flash("Oferta eliminada.")
+    flash("Oferta eliminada." if cur.rowcount else "Una donación entregada no se puede eliminar.")
     return redirect(url_for("red.panel"))
 
 
@@ -597,7 +598,10 @@ def admin_necesidad_eliminar(necesidad_id):
 @requiere("admin")
 def rechazar(uid):
     con = db.conectar()
-    con.execute("DELETE FROM usuarios WHERE id = ? AND rol = 'organizacion' AND verificada = 0", (uid,))
+    pendiente = "id = ? AND rol = 'organizacion' AND verificada = 0"
+    if con.execute(f"SELECT 1 FROM usuarios WHERE {pendiente}", (uid,)).fetchone():
+        db.conservar_entregas(uid)
+    con.execute(f"DELETE FROM usuarios WHERE {pendiente}", (uid,))
     con.commit()
     flash("Solicitud rechazada y eliminada.")
     return redirect(url_for("red.admin"))

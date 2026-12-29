@@ -104,6 +104,27 @@ def crear_usuario(correo, clave, nombre, rol, zona, tipo_organizacion=None, veri
     return cur.lastrowid
 
 
+def conservar_entregas(uid: int) -> None:
+    """Antes de borrar una cuenta, pasa sus entregas a una cuenta anónima para no perder el impacto.
+
+    Se borra el texto que escribió la persona: solo quedan categoría, cantidad, unidad, zona y fechas.
+    """
+    db = conectar()
+    if not db.execute("SELECT 1 FROM ofertas WHERE donante_id = ? AND estado = 'entregada'", (uid,)).fetchone():
+        return
+    # El correo no tiene un dominio válido y «!» no es un hash: nadie puede registrarla ni entrar con ella.
+    db.execute(
+        "INSERT OR IGNORE INTO usuarios (correo, clave_hash, nombre, rol, zona, acepto_privacidad_en)"
+        " VALUES ('cuenta-eliminada@invalid', '!', 'Cuenta eliminada', 'donante', 'La Mariscal', datetime('now'))"
+    )
+    db.execute(
+        "UPDATE ofertas SET titulo = 'Donación entregada', descripcion = '',"
+        " donante_id = (SELECT id FROM usuarios WHERE correo = 'cuenta-eliminada@invalid')"
+        " WHERE donante_id = ? AND estado = 'entregada'",
+        (uid,),
+    )
+
+
 def registrar_comandos(app) -> None:
     app.teardown_appcontext(cerrar)
 
