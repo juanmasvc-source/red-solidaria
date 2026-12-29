@@ -326,7 +326,19 @@ def panel():
         "JOIN usuarios u ON u.id = o.donante_id WHERE o.reservada_por = ? ORDER BY o.estado, o.creada_en DESC",
         (uid,),
     ).fetchall()
-    return render_template("panel.html", mis_ofertas=mis_ofertas, mis_necesidades=mis_necesidades, reservas=reservas)
+    avisos = con.execute("SELECT texto FROM avisos WHERE usuario_id = ? ORDER BY id DESC", (uid,)).fetchall()
+    return render_template(
+        "panel.html", mis_ofertas=mis_ofertas, mis_necesidades=mis_necesidades, reservas=reservas, avisos=avisos
+    )
+
+
+@bp.post("/avisos/borrar")
+@requiere()
+def avisos_borrar():
+    con = db.conectar()
+    con.execute("DELETE FROM avisos WHERE usuario_id = ?", (g.usuario["id"],))
+    con.commit()
+    return redirect(url_for("red.panel"))
 
 
 # ---------- Ofertas (donantes) ----------
