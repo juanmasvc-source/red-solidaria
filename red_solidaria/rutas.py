@@ -227,6 +227,11 @@ def registro():
     return render_template("registro.html", datos={})
 
 
+def _es_ruta_interna(ruta: str) -> bool:
+    """Los navegadores y urlsplit ignoran tabuladores y saltos: «/<tab>/sitio.com» acaba siendo «//sitio.com»."""
+    return ruta.startswith("/") and not ruta.startswith(("//", "/\\")) and ruta.isprintable()
+
+
 @bp.route("/entrar", methods=["GET", "POST"])
 def entrar():
     if request.method == "POST":
@@ -238,7 +243,7 @@ def entrar():
         session.clear()
         session["uid"] = usuario["id"]
         siguiente = request.args.get("siguiente", "")
-        return redirect(siguiente if siguiente.startswith("/") and not siguiente.startswith("//") else url_for("red.panel"))
+        return redirect(siguiente if _es_ruta_interna(siguiente) else url_for("red.panel"))
     return render_template("entrar.html")
 
 
