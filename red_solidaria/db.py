@@ -55,6 +55,22 @@ CREATE TABLE IF NOT EXISTS necesidades (
     estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'cubierta')),
     creada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS avisos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    texto TEXT NOT NULL,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Es un disparador y no código en cada ruta porque también debe actuar cuando la oferta se borra en
+-- cascada, al eliminar una cuenta o rechazar a una organización.
+CREATE TRIGGER IF NOT EXISTS avisar_reserva_perdida BEFORE DELETE ON ofertas
+WHEN OLD.estado = 'reservada' AND OLD.reservada_por IS NOT NULL
+BEGIN
+    INSERT INTO avisos (usuario_id, texto)
+    VALUES (OLD.reservada_por, 'La donación «' || OLD.titulo || '» que reservaste se eliminó. Ya no cuentes con ella.');
+END;
 """
 
 
