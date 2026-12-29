@@ -488,7 +488,10 @@ def admin():
     pendientes = db.conectar().execute(
         "SELECT * FROM usuarios WHERE rol = 'organizacion' AND verificada = 0 ORDER BY creado_en"
     ).fetchall()
-    return render_template("admin.html", pendientes=pendientes)
+    verificadas = db.conectar().execute(
+        "SELECT * FROM usuarios WHERE rol = 'organizacion' AND verificada = 1 ORDER BY nombre"
+    ).fetchall()
+    return render_template("admin.html", pendientes=pendientes, verificadas=verificadas)
 
 
 @bp.post("/admin/organizaciones/<int:uid>/verificar")
@@ -499,6 +502,44 @@ def verificar(uid):
     con.commit()
     flash("Organización verificada.")
     return redirect(url_for("red.admin"))
+
+
+@bp.post("/admin/organizaciones/<int:uid>/revocar")
+@requiere("admin")
+def revocar(uid):
+    """Quita la verificación: sus necesidades dejan de verse y lo que tenía reservado queda libre."""
+    con = db.conectar()
+    cur = con.execute("UPDATE usuarios SET verificada = 0 WHERE id = ? AND rol = 'organizacion' AND verificada = 1", (uid,))
+    if cur.rowcount == 0:
+        abort(404)
+    con.execute("UPDATE ofertas SET estado = 'disponible', reservada_por = NULL, necesidad_id = NULL "
+                "WHERE reservada_por = ? AND estado = 'reservada'", (uid,))
+    con.commit()
+    flash("Verificación retirada.")
+    return redirect(url_for("red.admin"))
+
+
+@bp.post("/admin/ofertas/<int:oferta_id>/eliminar")
+@requiere("admin")
+def admin_oferta_eliminar(oferta_id):
+    con = db.conectar()
+    # Las entregadas se conservan: son el historial de impacto.
+    if con.execute("DELETE FROM ofertas WHERE id = ? AND estado != 'entregada'", (oferta_id,)).rowcount == 0:
+        abort(404)
+    con.commit()
+    flash("Donación eliminada.")
+    return redirect(url_for("red.ofertas"))
+
+
+@bp.post("/admin/necesidades/<int:necesidad_id>/eliminar")
+@requiere("admin")
+def admin_necesidad_eliminar(necesidad_id):
+    con = db.conectar()
+    if con.execute("DELETE FROM necesidades WHERE id = ?", (necesidad_id,)).rowcount == 0:
+        abort(404)
+    con.commit()
+    flash("Necesidad eliminada.")
+    return redirect(url_for("red.necesidades"))
 
 
 @bp.post("/admin/organizaciones/<int:uid>/rechazar")

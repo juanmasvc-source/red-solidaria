@@ -13,4 +13,15 @@
 {% else %}
 <p class="vacio">No hay organizaciones pendientes.</p>
 {% endfor %}
+<h2>Organizaciones verificadas</h2>
+<p class="nota">Para borrar una donación o una necesidad, usa el botón «Eliminar» de su lista pública.</p>
+{% for u in verificadas %}
+<article class="tarjeta">
+  <h3>{{ u.nombre }}</h3>
+  <p class="meta">{{ TIPOS_ORGANIZACION[u.tipo_organizacion] }} · {{ u.zona }} · {{ u.correo }}</p>
+  <form method="post" action="{{ url_for('red.revocar', uid=u.id) }}" onsubmit="return confirm('¿Quitar la verificación? Se liberará todo lo que tiene reservado.')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="peligro">Quitar verificación</button></form>
+</article>
+{% else %}
+<p class="vacio">Todavía no hay organizaciones verificadas.</p>
+{% endfor %}
 {% endblock %}
