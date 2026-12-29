@@ -35,7 +35,7 @@
   <h2>Impacto por categoría</h2>
   <table>
     <tr><th>Categoría</th><th>Entregas</th><th>Cantidad entregada</th></tr>
-    {% for fila in impacto %}<tr><td>{{ CATEGORIAS[fila.categoria] }}</td><td>{{ fila.entregas }}</td><td>{{ fila.cantidad }}</td></tr>{% endfor %}
+    {% for fila in impacto %}<tr><td>{{ CATEGORIAS[fila.categoria] }}</td><td>{{ fila.entregas }}</td><td>{{ fila.cantidades | join(', ') }}</td></tr>{% endfor %}
   </table>
 </section>
 {% endif %}
