@@ -107,15 +107,25 @@ def _por_rescatar(con):
     return resultado
 
 
+def _impacto(con) -> list[dict]:
+    """Entregas por categoría. Las cantidades van por unidad: sumar kg con panes no significa nada."""
+    categorias = {}
+    for f in con.execute(
+        "SELECT categoria, LOWER(unidad) AS unidad, COUNT(*) AS entregas, SUM(cantidad) AS cantidad FROM ofertas "
+        "WHERE estado = 'entregada' GROUP BY categoria, LOWER(unidad) ORDER BY SUM(cantidad) DESC"
+    ):
+        fila = categorias.setdefault(f["categoria"], {"categoria": f["categoria"], "entregas": 0, "cantidades": []})
+        fila["entregas"] += f["entregas"]
+        fila["cantidades"].append(f"{f['cantidad']} {f['unidad']}")
+    return sorted(categorias.values(), key=lambda fila: -fila["entregas"])
+
+
 # ---------- Páginas públicas ----------
 
 @bp.get("/")
 def inicio():
     con = db.conectar()
-    impacto = con.execute(
-        "SELECT categoria, COUNT(*) AS entregas, SUM(cantidad) AS cantidad FROM ofertas "
-        "WHERE estado = 'entregada' GROUP BY categoria ORDER BY entregas DESC"
-    ).fetchall()
+    impacto = _impacto(con)
     totales = con.execute(
         "SELECT (SELECT COUNT(*) FROM ofertas WHERE estado = 'disponible') AS disponibles,"
         " (SELECT COUNT(*) FROM necesidades WHERE estado = 'abierta') AS abiertas,"

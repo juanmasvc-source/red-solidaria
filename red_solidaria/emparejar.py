@@ -23,6 +23,10 @@ class Sugerencia:
     motivos: tuple[str, ...]
 
 
+def _unidad(publicacion: dict) -> str:
+    return (publicacion.get("unidad") or "unidades").strip().lower()
+
+
 def puntuar(oferta: dict, necesidad: dict, hoy: date | None = None) -> Sugerencia | None:
     """Devuelve una sugerencia si la oferta sirve para la necesidad, o None si no sirve."""
     hoy = hoy or hoy_en_quito()
@@ -42,7 +46,9 @@ def puntuar(oferta: dict, necesidad: dict, hoy: date | None = None) -> Sugerenci
     dias = (caduca - hoy).days if caduca else None
     p_caducidad = 1.0 if dias is not None and dias <= 2 else 0.5
     cantidad_necesaria = max(1, int(necesidad.get("cantidad") or 1))
-    p_cobertura = min(1.0, int(oferta.get("cantidad") or 1) / cantidad_necesaria)
+    # 60 gramos no cubren 60 kg: con unidades distintas la cobertura no se sabe y vale lo intermedio.
+    misma_unidad = _unidad(oferta) == _unidad(necesidad)
+    p_cobertura = min(1.0, int(oferta.get("cantidad") or 1) / cantidad_necesaria) if misma_unidad else 0.5
 
     puntaje = 0.35 * p_distancia + 0.25 * p_urgencia + 0.2 * p_caducidad + 0.2 * p_cobertura
 
@@ -52,7 +58,9 @@ def puntuar(oferta: dict, necesidad: dict, hoy: date | None = None) -> Sugerenci
         motivos.append("Necesidad urgente")
     if dias is not None and dias <= 2:
         motivos.append("Caduca pronto: evita que se desperdicie")
-    if p_cobertura >= 1:
+    if not misma_unidad:
+        motivos.append("Las unidades no coinciden: revisa la cantidad")
+    elif p_cobertura >= 1:
         motivos.append("Cubre toda la cantidad pedida")
     else:
         motivos.append(f"Cubre el {p_cobertura:.0%} de lo pedido")
