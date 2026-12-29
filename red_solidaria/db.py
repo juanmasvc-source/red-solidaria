@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS usuarios (
     creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS intentos_fallidos (
+    correo TEXT NOT NULL,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS ofertas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     donante_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
