@@ -355,15 +355,36 @@ def _oferta_propia(oferta_id: int):
     return oferta
 
 
+def _descontar_de_la_necesidad(con, oferta_id: int) -> None:
+    """Resta lo entregado de la necesidad para la que se reservó, o la cierra si ya quedó cubierta."""
+    fila = con.execute(
+        "SELECT n.id, n.cantidad AS pedida, n.unidad AS unidad_pedida, o.cantidad AS entregada, o.unidad "
+        "FROM ofertas o JOIN necesidades n ON n.id = o.necesidad_id WHERE o.id = ? AND n.estado = 'abierta'",
+        (oferta_id,),
+    ).fetchone()
+    # Con unidades distintas (cajas y kg) no se puede restar: la organización la cierra a mano.
+    if fila is None or fila["unidad"].lower() != fila["unidad_pedida"].lower():
+        return
+    if fila["entregada"] >= fila["pedida"]:
+        con.execute("UPDATE necesidades SET estado = 'cubierta' WHERE id = ?", (fila["id"],))
+    else:
+        con.execute("UPDATE necesidades SET cantidad = cantidad - ? WHERE id = ?", (fila["entregada"], fila["id"]))
+
+
 @bp.post("/ofertas/<int:oferta_id>/entregada")
 @requiere()
 def oferta_entregada(oferta_id):
-    oferta = _oferta_propia(oferta_id)
-    if oferta["estado"] != "reservada":
+    _oferta_propia(oferta_id)
+    con = db.conectar()
+    # El "estado = 'reservada'" evita que un doble clic descuente dos veces de la necesidad.
+    cur = con.execute(
+        "UPDATE ofertas SET estado = 'entregada', entregada_en = datetime('now') WHERE id = ? AND estado = 'reservada'",
+        (oferta_id,),
+    )
+    if cur.rowcount == 0:
         flash("Solo puedes marcar como entregada una oferta reservada.")
         return redirect(url_for("red.panel"))
-    con = db.conectar()
-    con.execute("UPDATE ofertas SET estado = 'entregada', entregada_en = datetime('now') WHERE id = ?", (oferta_id,))
+    _descontar_de_la_necesidad(con, oferta_id)
     con.commit()
     flash("¡Gracias! La entrega quedó registrada.")
     return redirect(url_for("red.panel"))
