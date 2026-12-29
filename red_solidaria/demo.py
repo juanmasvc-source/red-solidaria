@@ -1,8 +1,9 @@
 """Datos de ejemplo inventados, para probar la aplicación en local."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from . import db
+from .fechas import hoy_en_quito
 
 CLAVE_DEMO = "demo12345"
 
@@ -20,7 +21,7 @@ def cargar() -> None:
     db.crear_usuario("fundacion@demo.test", CLAVE_DEMO, "Fundación Nueva (demo, sin verificar)", "organizacion",
                      "Quitumbe", "fundacion")
     db.crear_usuario("admin@demo.test", CLAVE_DEMO, "Administración (demo)", "admin", "La Mariscal", verificada=True)
-    manana = (date.today() + timedelta(days=1)).isoformat()
+    manana = (hoy_en_quito() + timedelta(days=1)).isoformat()
     con.executemany(
         "INSERT INTO ofertas (donante_id, titulo, descripcion, categoria, cantidad, unidad, zona, caduca) VALUES (?,?,?,?,?,?,?,?)",
         [

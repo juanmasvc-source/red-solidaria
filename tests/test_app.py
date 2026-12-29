@@ -189,13 +189,15 @@ def test_clave_secreta_estable(tmp_path):
 
 
 def test_rescate_de_comida_que_caduca(app, navegador, verificar):
-    from datetime import date, timedelta
+    from datetime import timedelta
+
+    from red_solidaria.fechas import hoy_en_quito
 
     donante = navegador()
     donante.registrar("pan@ejemplo.ec")
-    manana = (date.today() + timedelta(days=1)).isoformat()
+    manana = (hoy_en_quito() + timedelta(days=1)).isoformat()
     _publicar_oferta(donante, titulo="Pan de hoy", caduca=manana)
-    _publicar_oferta(donante, titulo="Arroz", caduca=(date.today() + timedelta(days=30)).isoformat())
+    _publicar_oferta(donante, titulo="Arroz", caduca=(hoy_en_quito() + timedelta(days=30)).isoformat())
     org = navegador()
     org.registrar("comedor@ejemplo.ec", rol="organizacion", nombre="Comedor Centro")
     verificar("comedor@ejemplo.ec")
